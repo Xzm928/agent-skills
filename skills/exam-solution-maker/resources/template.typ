@@ -21,11 +21,12 @@
 #let Abar = $overline(A)$
 #let Bbar = $overline(B)$
 
-// Check if current page starts a level-1 heading (suppress running header on unit/chapter opener)
+// Check if current page starts a level-1 heading or TOC opener (suppress running header)
 #let is-unit-start() = {
   let here-page = here().page()
   let h1s = query(heading.where(level: 1))
-  h1s.any(h => h.location().page() == here-page)
+  let tocs = query(<toc-start>)
+  h1s.any(h => h.location().page() == here-page) or tocs.any(t => t.location().page() == here-page)
 }
 
 // Get the active unit/chapter/paper title for right-hand running header
@@ -96,15 +97,19 @@
     footer: context {
       let p = here().page()
       if p <= cover-pages or is-blank-verso(cover-pages: cover-pages) { return }
+      // If start-body() is used, suppress Arabic page numbers on frontmatter pages before <body-start>
+      let bs = query(<body-start>)
+      if bs.len() > 0 and p < bs.first().location().page() { return }
       set text(font: cjk-serif, size: 9pt, fill: muted)
+      let disp = counter(page).display()
       if double-sided {
         if calc.odd(p) {
-          align(right, [#p])
+          align(right, disp)
         } else {
-          align(left, [#p])
+          align(left, disp)
         }
       } else {
-        align(center, [#p])
+        align(center, disp)
       }
     },
   )
@@ -151,10 +156,34 @@
   set list(indent: 1.2em, body-indent: 0.5em, spacing: 0.45em)
   set enum(indent: 1.2em, body-indent: 0.5em, spacing: 0.45em)
 
+  // Refined Higher Education Press-style TOC (fine uniform dot leaders, crisp serif hierarchy)
   show outline.entry.where(level: 1): it => {
-    v(5pt, weak: true)
-    set text(font: cjk-serif, size: 10.5pt)
-    it
+    block(above: 10pt, below: 3pt, sticky: true)[
+      #link(it.element.location())[
+        #grid(
+          columns: (auto, 1fr, auto),
+          column-gutter: 6pt,
+          align: (left + bottom, bottom, right + bottom),
+          text(font: cjk-serif, size: 10.6pt, weight: "bold", fill: ink)[#it.body()],
+          box(width: 100%, clip: true)[#repeat(h(1.8pt) + text(font: cjk-serif, size: 8.5pt, weight: "regular", fill: rgb("#888888"))[.] + h(1.8pt))],
+          text(font: cjk-serif, size: 10pt, weight: "regular", fill: ink)[#it.page()],
+        )
+      ]
+    ]
+  }
+  show outline.entry.where(level: 2): it => {
+    block(above: 4.2pt, below: 0pt, inset: (left: 2em))[
+      #link(it.element.location())[
+        #grid(
+          columns: (auto, 1fr, auto),
+          column-gutter: 6pt,
+          align: (left + bottom, bottom, right + bottom),
+          text(font: cjk-serif, size: 9.8pt, weight: "regular", fill: rgb("#262626"))[#it.body()],
+          box(width: 100%, clip: true)[#repeat(h(1.8pt) + text(font: cjk-serif, size: 8.5pt, weight: "regular", fill: rgb("#888888"))[.] + h(1.8pt))],
+          text(font: cjk-serif, size: 9.8pt, weight: "regular", fill: rgb("#262626"))[#it.page()],
+        )
+      ]
+    ]
   }
 
   doc
@@ -209,11 +238,33 @@
   }
 }
 
-// Table of Contents helper
-#let make-toc(title: "目　录") = {
-  heading(level: 1, outlined: false)[#title]
-  v(4pt)
-  outline(title: none, depth: 1, indent: 0em)
+// Higher Education Press-style Table of Contents helper
+// Right-aligned "目录" with crisp vertical accent bar, full-width rule, and uniform fine dot leaders.
+#let make-toc(title: "目录", depth: 1) = {
+  [#metadata("toc-start") <toc-start>]
+  block(above: 12mm, below: 10mm, width: 100%)[
+    #align(right)[
+      #box(inset: (right: 8pt, top: 1pt, bottom: 2pt), stroke: (right: 2pt + ink))[
+        #text(font: cjk-sans, size: 17pt, weight: "medium", tracking: 0.4em, fill: ink)[#title]
+      ]
+    ]
+    #v(6pt)
+    #line(length: 100%, stroke: 0.7pt + rule-color)
+  ]
+  outline(title: none, depth: depth, indent: 0em)
+}
+
+// Optional helper: transition from frontmatter (cover + TOC) to main body,
+// resetting displayed Arabic page numbering to 1 on the first odd right-hand body page.
+#let start-body(open-right: true) = {
+  [#metadata("unit-end") <unit-end>]
+  if open-right {
+    pagebreak(to: "odd", weak: false)
+  } else {
+    pagebreak(weak: false)
+  }
+  [#metadata("body-start") <body-start>]
+  counter(page).update(1)
 }
 
 // Non-outlined section heading inside a paper/chapter/unit (e.g., 一、单项选择题)
@@ -224,7 +275,7 @@
 #let unit-chapter(unit-title, subtitle: none, open-right: true) = {
   [#metadata("unit-end") <unit-end>]
   if open-right {
-    pagebreak(to: "odd", weak: false)
+    pagebreak(to: "odd", weak: true)
   } else {
     pagebreak(weak: true)
   }

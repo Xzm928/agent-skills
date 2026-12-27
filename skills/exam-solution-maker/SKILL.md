@@ -1,5 +1,6 @@
 ---
 name: exam-solution-maker
+version: "1.1"
 description: >-
   Generate publication-grade, mathematically verified solution manuals (PDF) for
   any exams, past papers, mock tests, question banks, workbooks, or textbook
