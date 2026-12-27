@@ -7,6 +7,7 @@
 | Skill | 路径 | 详细说明 | 简介 |
 | :--- | :--- | :--- | :--- |
 | **exam-solution-maker** | [`skills/exam-solution-maker`](./skills/exam-solution-maker/) | [查看子目录 README](./skills/exam-solution-maker/README.md) | 通用试题与习题解析制作 Skill：将任意学科试卷、真题、题库、练习册或课后习题整理、验算并排版为出版级双面 PDF 解析手册。 |
+| **exam-workbook-maker** | [`skills/exam-workbook-maker`](./skills/exam-workbook-maker/) | [查看子目录 README](./skills/exam-workbook-maker/README.md) | 通用刷题本 / 做题本制作 Skill：将任意学科教材课后习题、真题、题库或练习册排版为极简双面空白做题本 PDF（高教社风格目录、正文起算页码、右手奇数页起章、无分割线充裕留白）。 |
 
 ---
 
@@ -111,7 +112,10 @@
 agent-skills/
 ├── README.md                           # 仓库总览与详细使用说明
 └── skills/
-    └── exam-solution-maker/
+    ├── exam-solution-maker/
+    └── exam-workbook-maker/        # 通用刷题本 / 做题本制作 Skill（结构详见子目录 README）
+
+    exam-solution-maker/
         ├── SKILL.md                    # Skill 核心工作流与默认规范
         ├── README.md                   # 独立使用与安装说明
         ├── resources/
